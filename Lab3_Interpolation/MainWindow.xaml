@@ -1,0 +1,162 @@
+﻿<Window x:Class="Lab3_Interpolation.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:Lab3_Interpolation.ViewModels"
+        Title="Лабораторна робота №3 — Інтерполяція даних (Лінійна та Ерміта)"
+        Height="700" Width="1050"
+        WindowStartupLocation="CenterScreen">
+
+    <Window.DataContext>
+        <vm:MainViewModel />
+    </Window.DataContext>
+
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+    </Window.Resources>
+
+    <Grid Margin="15">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="250" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Панель керування -->
+        <Border Grid.Column="0" Background="#F4F6F9" CornerRadius="8" Padding="15" Margin="0,0,15,0" BorderBrush="#DCE1E8" BorderThickness="1">
+            <StackPanel>
+                <TextBlock Text="Параметри сітки" FontWeight="Bold" FontSize="15" Margin="0,0,0,10" />
+
+                <TextBlock Text="Крок вузлів h₁ (масив A1):" Margin="0,5,0,2" />
+                <TextBox Text="{Binding H1, UpdateSourceTrigger=PropertyChanged}" Padding="5" />
+
+                <TextBlock Text="Крок інтерполяції h₂ (масив A2):" Margin="0,10,0,2" />
+                <TextBox Text="{Binding H2, UpdateSourceTrigger=PropertyChanged}" Padding="5" />
+
+                <CheckBox Content="Нерівновіддалені вузли"
+                          IsChecked="{Binding IsNonUniformGrid}"
+                          Margin="0,12,0,0" />
+
+                <!-- Повідомлення про помилку валідації -->
+                <TextBlock Text="{Binding ValidationMessage}"
+                           Foreground="Crimson"
+                           TextWrapping="Wrap"
+                           FontWeight="SemiBold"
+                           Margin="0,10,0,0" />
+
+                <Separator Margin="0,15" />
+
+                <TextBlock Text="Видимість кривих" FontWeight="Bold" FontSize="15" Margin="0,0,0,10" />
+
+                <CheckBox IsChecked="{Binding ShowReference}" Margin="0,4">
+                    <StackPanel Orientation="Horizontal">
+                        <Rectangle Width="16" Height="3" Fill="#888888" Margin="0,0,8,0" VerticalAlignment="Center" />
+                        <TextBlock Text="Еталон sin(x)" />
+                    </StackPanel>
+                </CheckBox>
+
+                <CheckBox IsChecked="{Binding ShowNodes}" Margin="0,4">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="10" Height="10" Fill="#111111" Margin="3,0,11,0" VerticalAlignment="Center" />
+                        <TextBlock Text="Опорні точки (A1)" />
+                    </StackPanel>
+                </CheckBox>
+
+                <CheckBox IsChecked="{Binding ShowLinear}" Margin="0,4">
+                    <StackPanel Orientation="Horizontal">
+                        <Rectangle Width="16" Height="3" Fill="#E63946" Margin="0,0,8,0" VerticalAlignment="Center" />
+                        <TextBlock Text="Лінійна інтерполяція" />
+                    </StackPanel>
+                </CheckBox>
+
+                <CheckBox IsChecked="{Binding ShowHermite}" Margin="0,4">
+                    <StackPanel Orientation="Horizontal">
+                        <Rectangle Width="16" Height="3" Fill="#1D3557" Margin="0,0,8,0" VerticalAlignment="Center" />
+                        <TextBlock Text="Інтерполяція Ерміта" />
+                    </StackPanel>
+                </CheckBox>
+
+                <Separator Margin="0,15" />
+
+                <TextBlock Text="Перевірка у вузлах:" FontWeight="Bold" FontSize="13" />
+                <TextBlock Text="{Binding VerificationReport}"
+                           TextWrapping="Wrap"
+                           FontSize="12"
+                           Foreground="#333333"
+                           Margin="0,5,0,0" />
+            </StackPanel>
+        </Border>
+
+        <!-- Область графіків -->
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="2*" />
+                <RowDefinition Height="1*" />
+            </Grid.RowDefinitions>
+
+            <!-- Графік інтерполяції -->
+            <Border Grid.Row="0" BorderBrush="#CCCCCC" BorderThickness="1" CornerRadius="6" Background="White" Margin="0,0,0,12">
+                <Grid>
+                    <TextBlock Text="Графік функції та інтерполяційних кривих" Margin="12,8" FontWeight="SemiBold" Foreground="#555" />
+                    <Canvas Width="760" Height="320">
+                        <Line X1="25" Y1="160" X2="735" Y2="160" Stroke="#E0E0E0" StrokeThickness="1" />
+
+                        <Polyline Points="{Binding ReferencePoints}"
+                                  Stroke="#888888"
+                                  StrokeThickness="2"
+                                  StrokeDashArray="4 2"
+                                  Visibility="{Binding ShowReference, Converter={StaticResource BoolToVis}}" />
+
+                        <Polyline Points="{Binding LinearPoints}"
+                                  Stroke="#E63946"
+                                  StrokeThickness="2"
+                                  Visibility="{Binding ShowLinear, Converter={StaticResource BoolToVis}}" />
+
+                        <Polyline Points="{Binding HermitePoints}"
+                                  Stroke="#1D3557"
+                                  StrokeThickness="2.5"
+                                  Visibility="{Binding ShowHermite, Converter={StaticResource BoolToVis}}" />
+
+                        <ItemsControl ItemsSource="{Binding NodeScreenPoints}"
+                                      Visibility="{Binding ShowNodes, Converter={StaticResource BoolToVis}}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <Canvas />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemContainerStyle>
+                                <Style TargetType="ContentPresenter">
+                                    <Setter Property="Canvas.Left" Value="{Binding X}" />
+                                    <Setter Property="Canvas.Top" Value="{Binding Y}" />
+                                </Style>
+                            </ItemsControl.ItemContainerStyle>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Ellipse Width="8" Height="8" Fill="#111111" Margin="-4,-4,0,0" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Canvas>
+                </Grid>
+            </Border>
+
+            <!-- Графік абсолютної похибки -->
+            <Border Grid.Row="1" BorderBrush="#CCCCCC" BorderThickness="1" CornerRadius="6" Background="White">
+                <Grid>
+                    <TextBlock Text="Графік абсолютної похибки |f(x) - P(x)|" Margin="12,8" FontWeight="SemiBold" Foreground="#555" />
+                    <Canvas Width="760" Height="160">
+                        <Line X1="25" Y1="135" X2="735" Y2="135" Stroke="#E0E0E0" StrokeThickness="1" />
+
+                        <Polyline Points="{Binding LinearErrorPoints}"
+                                  Stroke="#E63946"
+                                  StrokeThickness="1.8"
+                                  Visibility="{Binding ShowLinear, Converter={StaticResource BoolToVis}}" />
+
+                        <Polyline Points="{Binding HermiteErrorPoints}"
+                                  Stroke="#1D3557"
+                                  StrokeThickness="1.8"
+                                  Visibility="{Binding ShowHermite, Converter={StaticResource BoolToVis}}" />
+                    </Canvas>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>
